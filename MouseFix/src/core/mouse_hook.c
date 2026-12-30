@@ -56,7 +56,6 @@ bool mouse_hook_init(MouseHookManager *manager, MouseHookCallback callback, void
 	manager->callback = callback;
 	manager->user_data = user_data;
 	manager->time_manager = NULL;
-	manager->installed = false;
 	g_manager = manager;
 
 	return true;
@@ -72,7 +71,6 @@ bool mouse_hook_install(MouseHookManager *manager)
 	if (!manager->hook)
 		return false;
 
-	manager->installed = true;
 	return true;
 }
 
@@ -88,7 +86,6 @@ void mouse_hook_uninstall(MouseHookManager *manager)
 		manager->hook = NULL;
 	}
 
-	manager->installed = false;
 	g_manager = NULL;
 }
 

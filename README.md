@@ -1,87 +1,135 @@
-# MouseFix
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.png">
+    <img src="assets/logo-lockup-light.png" alt="MouseFix" width="360">
+  </picture>
+</p>
 
-A Windows tray app for mice whose switches have worn out: one click that fires twice, a wheel that jumps backwards, a drag that lets go halfway.
+<p align="center">
+  Your mouse isn't broken. The switch is.
+</p>
 
-[![Microsoft Store](https://img.shields.io/badge/Microsoft_Store-Install-0067B8?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9PD5WFXK17TT)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey.svg)
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9PD5WFXK17TT?cid=readme-en">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/store-badge-en-light.svg">
+      <img src="assets/store-badge-en-dark.svg" alt="Get MouseFix from Microsoft Store" height="56">
+    </picture>
+  </a>
+</p>
 
-[中文说明 →](README.zh-CN.md)
+<p align="center"><strong>English</strong> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a></p>
 
-![MouseFix tray menu](assets/hero.jpg)
+<img src="assets/readme-hero-en.jpg" alt="MouseFix: one click stays one click." width="100%">
+
+## Signs of a worn mouse
+
+- Click a file name once, and it jumps into rename mode.
+
+- Scroll down, and the page springs back up.
+
+- Drag a file or select some text, and halfway through, the button lets go.
+
+These usually come down to one cause. After a few years, the contacts in a switch or wheel encoder oxidize, and a single press starts producing several rapid contact bounces. Windows reads each one as a separate click.
+
+A new mouse fixes it for good, but it costs money. If yours is otherwise fine, MouseFix keeps it working: nothing to disassemble, nothing to solder.
+
+## How it works
+
+MouseFix intercepts mouse input before Windows sees it. The extra chatter gets dropped; real clicks go through untouched.
+
+There's nothing to set up after install. It sits in the system tray and stays out of your way.
+
+Everyday clicks feel instant.
+
+Drag/long-press protection is the one exception. When a press is held for more than 200 ms, or when you release a drag, it can take 150–165 ms to register, and that delay is how MouseFix tells a drag or a long press from a bounce. It's on for the left button by default.
 
 ## Install
 
-**[MouseFix on the Microsoft Store](https://apps.microsoft.com/detail/9PD5WFXK17TT)** — signed by Microsoft, installed and removed through Windows, starts with Windows by default, updates itself. There is a 1-day trial; after that it is a one-time purchase, with local pricing on the Store page.
+Requires Windows 10 version 1809 (build 17763) or later, 64-bit (x64 or ARM64).
 
-## What it fixes
+| | [Microsoft Store](https://apps.microsoft.com/detail/9PD5WFXK17TT?cid=readme-en) | Build from source |
+| :--- | :--- | :--- |
+| Price | $2.99, trial available | Free |
+| Signing | Microsoft-signed, so SmartScreen stays quiet | Unsigned; SmartScreen may warn |
+| Install / remove | Handled by Windows | Drop it in a folder, delete it when you're done |
+| Updates | Automatic | Rebuild for each release |
+| Startup | On by default; turn it off in `Settings > Apps > Startup` | Not registered; run `add_to_startup.ps1` once |
+| Best for | Installing once and forgetting about it | Reading the code, running your own build |
 
-- **One click registers as two.** You click a filename and land in rename mode. You fire once in a game and get two shots.
-- **The wheel jumps backwards.** You scroll down and the page lurches up.
-- **Drags release halfway.** Files drop while you are still moving the cursor.
+Both columns come from the same codebase, and the Store build is compiled from this repository. Currently 1.0.15; see [CHANGELOG.md](CHANGELOG.md) for older changes.
 
-The usual cause is a worn switch or wheel encoder. Worn contacts bounce: one press produces several make/break signals, and Windows treats each as a separate click. Replacing the switch is the real fix, but it means opening the mouse and soldering.
+<details>
+<summary>Build from source</summary>
 
-MouseFix installs a low-level mouse hook and drops duplicate signals inside a short time window. Real clicks pass through untouched.
+1. Open `MouseFix/MouseFix.sln` in Visual Studio 2022.
+2. Build `Release` for `x64` or `ARM64`. MouseFix is 64-bit only, so there is no x86 release; run `build_release.bat` with no arguments to build both architectures.
+3. Put `add_to_startup.ps1` next to the exe and run it once:
+   `powershell -ExecutionPolicy Bypass -File .\add_to_startup.ps1 -Path .\MouseFix-x64.exe`
+   Undo it with `.\add_to_startup.ps1 -Remove`; the default is a Startup folder shortcut, and `-Method Registry` writes the current user's Run entry.
 
-## What it doesn't do
+Settings live in `HKCU\Software\MouseFix`.
 
-- **It doesn't repair hardware.** If the switch is dead — no click at all, or constant chatter — replace it. MouseFix is for switches that still work but bounce.
-- **It doesn't change mouse settings.** No DPI, acceleration, button mapping or pointer speed.
-- **It doesn't block synthetic clicks.** Mouse events generated by other software pass through as they are.
+</details>
 
-## Screenshots
+There's also a legacy build: v1.0.4 on the [Releases](https://github.com/matreshka15/MouseFix/releases/tag/v1.0.4) page ([x64](https://github.com/matreshka15/MouseFix/releases/download/v1.0.4/MouseFix-x64.exe), [x86](https://github.com/matreshka15/MouseFix/releases/download/v1.0.4/MouseFix-x86.exe)), standalone exes you download and run.
 
-The tray menu holds the global switch, per-button switches with their own thresholds, presets and the blocked counter.
+## Start with a preset
 
-![Tray menu](assets/menu-en.jpg)
+| Preset | Buttons | Wheel |
+| :--- | ---: | ---: |
+| Default | 50 ms | 30 ms |
+| Office | 60 ms | 35 ms |
+| Strict | 40 ms | 20 ms |
 
-Three presets cover most cases; every button can also be tuned on its own, from 1 to 200 ms.
+Every mouse ages differently, so left, right, middle, X1, X2, and the wheel each get their own threshold, adjustable from 1–200 ms.
 
-![Presets](assets/presets-en.jpg)
+Since 1.0.9, drag/long-press protection (Smart Drag) can be switched on or off per button. By default it's on for the left button only. If a gesture tool starts a program when a button is released, turn drag/long-press protection off for that button; the delayed release can keep the launched window from taking the foreground.
 
-## Presets
+When the foreground app runs as administrator, MouseFix lets the drag/long-press release through. Windows does not allow a normal-integrity process to inject input into a higher-integrity window, and holding that release would leave the button stuck. Click and wheel filtering still work.
 
-| Preset | Button threshold | Wheel threshold | Use |
-| :--- | :---: | :---: | :--- |
-| Default | 50ms | 30ms | Everyday use |
-| Office | 60ms | 35ms | Heavier bounce |
-| Strict | 40ms | 20ms | Fast clicking, e.g. games |
+<img src="assets/presets.jpg" alt="MouseFix threshold presets" width="100%">
 
-The threshold is the minimum gap between two signals. Higher filters more but can swallow intentional fast clicks; lower is more responsive but lets more bounce through. Start with Default and adjust individual buttons if needed.
+Start with one of the three presets. If the double-clicks stop, you're done. Raise the value and filtering gets stricter, though a deliberate fast double-click may get swallowed. Lower it and clicks stay snappy, but some chatter slips through. Fine-tune from there if you need to.
 
-## New in 1.0.9
+## Troubleshooting
 
-- **Touchpads no longer lose taps.** A second button-down arriving before its matching up used to move the button into a blocked state and drop the real release. Duplicate downs are now swallowed while the button stays pressed, so the click is delivered.
-- **Smart Drag is per button**, on for the left button only by default. Right-button debounce can stay on while right Smart Drag is off, which fixes the MouseInc gesture focus problem reported in #4.
-- The old global Smart Drag setting migrates per button (on → left only, off → all off), writing the new values before deleting the old one.
-- Duplicate downs no longer count twice in the blocked counter, and Reset Statistics no longer throws away a pending release.
-- The release timer is no longer pushed back by every mouse event, and the version string lives in one header.
+**How do I quit MouseFix?** Right-click the tray icon and choose Exit. The process exits within a second, even if a Store license query never returns.
 
-## Source and builds
+**What happens when the trial ends?** Filtering pauses, and the tray menu and tooltip say so. Buy the full version in the Microsoft Store, then restart MouseFix to resume filtering.
 
-The code here tracks the latest build — currently **1.0.9** — so nothing is lagging behind the Store version. What stopped is the packaging side: no installers, no new Releases. Signing, updates and refunds live with the Store, and duplicating that here only creates two versions of the truth.
+**One button still misbehaves, or I want to test without MouseFix.** Open the tray menu and choose "Disable all" to stop filtering, or turn drag/long-press protection off per button in the same menu. Both are remembered.
 
-If you would rather compile it yourself, open `MouseFix/MouseFix.sln` in Visual Studio 2022 (Desktop C++), pick Release, and build x64, x86 or ARM64. `build_release.bat` builds all three. The result is unsigned, so SmartScreen may mention an unknown publisher. Settings live in `HKCU\Software\MouseFix`; for autostart, put `add_to_startup.ps1` next to the exe and run it.
+**The double-clicks came back.** Security software can block the low-level mouse hook. Check whether MouseFix was quarantined or silently blocked, allow it, and start it again; MouseFix does not fight for the hook.
 
-## No nag screens
+**The foreground window runs as administrator.** A normal-integrity process cannot inject input into a higher-integrity window, so MouseFix passes the drag/long-press release through there. Click and wheel filtering still work.
 
-No popups asking you to buy, no countdown, no "activate now" window. When the trial runs out the filtering simply stops, you get one notification about it, and that is the end of the subject.
+**Where are the logs?** Release builds contain no logging code. Debug builds report through the debugger output; read it with DebugView or Visual Studio.
 
-## If it saved a mouse for you
+**How do I update or uninstall?** The Store version updates through the Store: Settings > Apps > Installed apps > MouseFix > Uninstall. The portable build is updated by replacing the exe; to uninstall, delete the exe, delete `HKCU\Software\MouseFix`, and run `add_to_startup.ps1 -Remove`.
 
-Then a coffee is welcome. The simplest way is buying it on the Store — same build, signed and auto-updating, and it is what pays for the next dead mouse to test against. Nothing in the app depends on it, and nothing changes if you don't.
+## Supporting MouseFix
+
+If MouseFix got you a few more years out of your mouse, a copy from the Store is the simplest way to say thanks ❤️
+
+The source stays open regardless, and you're welcome to build it yourself.
+
+## Languages
+
+The interface is English and Simplified Chinese, following the Windows display language. Any other display language — including Traditional Chinese — falls back to English.
 
 ## Privacy
 
-No network access, no log files, no telemetry. The hook reads button type, cursor position and wheel direction to detect bounce; it does not record what you click or what you type. Details: [privacy policy](https://matreshka15.github.io/MouseFix/).
+MouseFix collects no telemetry and stores no mouse events. Settings and the cumulative blocked count are stored locally on your PC. This-session statistics live in memory and are cleared when MouseFix exits. The tray menu opens the statistics window, which shows Blocked this session and Cumulative blocked; **Reset session stats** clears only this session and keeps the cumulative total. Since 1.0.15 the cumulative count also includes drag/long-press protection, so it can grow faster after an upgrade than it did before.
 
-## Requirements
+The app reads the Windows Store license once when it starts; there are no runtime re-checks. Buying in the Store does not take effect while MouseFix is running, so restart it to resume filtering. That system API may use the network, but it does not carry mouse data. A browser or mail app opens only when you choose a Store or email link. In the About window, **Buy in store** appears only while the license is trial or expired.
 
-Windows 10 version 1809 or later, 64-bit (x64 or ARM64).
+Release builds contain no logging code.
 
-## License and credits
+## License
 
-MIT License. Original project by [marvinlehmann](https://github.com/marvinlehmann); current version maintained by [matreshka15](https://github.com/matreshka15).
+MIT License. Originally by [marvinlehmann](https://github.com/marvinlehmann); now maintained by Hank Li ([matreshka15](https://github.com/matreshka15)).
 
-Bugs, false positives and compatibility reports: [Issues](https://github.com/matreshka15/MouseFix/issues) or matreshka999@icloud.com. Include your mouse model, Windows version and the threshold you were using — that is what makes a report reproducible.
+If something misbehaves, email [matreshka999@icloud.com](mailto:matreshka999@icloud.com). The About window's **Email feedback** button opens a mail compose page addressed to the same inbox. Include the mouse model, Windows version and threshold you used so it's reproducible.
+
+The [GitHub repository](https://github.com/matreshka15/MouseFix) and [Releases](https://github.com/matreshka15/MouseFix/releases) stay up for source and older builds.

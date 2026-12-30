@@ -1,87 +1,133 @@
-# MouseFix
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-lockup-dark.png">
+    <img src="assets/logo-lockup-light.png" alt="MouseFix" width="360">
+  </picture>
+</p>
 
-Windows 托盘小工具，处理鼠标微动老化后的误触：单击变双击、滚轮反向跳、拖拽半路松手。
+<p align="center">
+  别急着换鼠标。它只是微动老了。
+</p>
 
-[![Microsoft Store](https://img.shields.io/badge/Microsoft_Store-去安装-0067B8?logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9PD5WFXK17TT)
-[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-lightgrey.svg)
+<p align="center">
+  <a href="https://apps.microsoft.com/detail/9PD5WFXK17TT?cid=readme-zh">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/store-badge-zh-light.svg">
+      <img src="assets/store-badge-zh-dark.svg" alt="从微软商店获取 MouseFix" height="56">
+    </picture>
+  </a>
+</p>
 
-[English →](README.md)
+<p align="center"><a href="README.md">English</a> · <strong>简体中文</strong> · <a href="README.es.md">Español</a> · <a href="README.ru.md">Русский</a></p>
 
-![MouseFix 托盘菜单](assets/hero.jpg)
+<img src="assets/readme-hero-zh.jpg" alt="MouseFix：点一下，还是一下。" width="100%">
+
+## 鼠标老化的样子
+
+- 点一下文件名，它跳进了重命名。
+
+- 页面向下滚，它自己往回蹦一截。
+
+- 拖文件、框选文字，拖到一半，键自己松了。
+
+这些现象大多来自同一个原因：微动开关与滚轮编码器长期使用后，触点氧化，单次按压会产生多次通断信号，Windows 会把这些信号全部识别为独立点击。
+
+更换新鼠标可以彻底解决，但成本较高。如果鼠标本体仍然可用，MouseFix 可以在不拆壳、不动烙铁的前提下继续使用。
+
+## 工作原理
+
+MouseFix 在 Windows 接收鼠标消息之前进行拦截：多余的抖动信号被过滤，正常点击原样放行。
+
+安装后无需配置，程序驻留系统托盘静默运行。
+
+日常使用无感知延迟。
+
+拖拽/长按保护是唯一的例外：长按超过 200 毫秒，或按住拖动后松开，操作会延迟 150–165 毫秒才生效，用于区分拖拽/长按与抖动。该功能默认仅对左键开启。
 
 ## 安装
 
-**[微软商店安装 MouseFix](https://apps.microsoft.com/detail/9PD5WFXK17TT)**，微软签名分发，装和卸都走 Windows，默认随系统启动，修复自动更新。有 1 天试用，之后一次性买断，各地价格以商店页为准。
+系统要求：Windows 10 版本 1809（build 17763）及以上，64 位系统（x64 或 ARM64）。
 
-## 它解决什么毛病
+| | [微软商店](https://apps.microsoft.com/detail/9PD5WFXK17TT?cid=readme-zh) | 自己编译 |
+| :--- | :--- | :--- |
+| 多少钱 | $2.99，可试用 | 免费 |
+| 签名 | 微软签过名，SmartScreen 不拦 | 没有签名，可能提示未知发布者 |
+| 装和卸 | 交给 Windows | 自己找个目录放，不想要了自己删 |
+| 更新 | 自动 | 每个新版自己重编 |
+| 开机自启 | 默认开，能在「设置 > 应用 > 启动」里关 | 不自动注册，跑一次 `add_to_startup.ps1` |
+| 适合谁 | 装完就忘，不想管版本 | 想看代码、自己定版本 |
 
-- **单击变双击。** 点一下文件名，直接进重命名；游戏里开一枪，出去两发。
-- **滚轮反向跳。** 明明往下滚，页面突然往上窜一段。
-- **拖拽中途断开。** 拖文件、选文字，拖到一半自己松手。
+两列对应同一份源码，商店版即由本仓库编译而成。当前版本 1.0.15，更早的改动记录在 [CHANGELOG.md](CHANGELOG.md)。
 
-原因多半在微动开关和滚轮编码器：触点磨损、氧化之后，按一次会抖出好几个通断信号，Windows 把这些信号都当成独立操作。换微动是最彻底的办法，但要拆鼠标、动烙铁。
+<details>
+<summary>从源码编译</summary>
 
-MouseFix 挂一个低级鼠标钩子，把短时间窗内的重复信号丢掉，真实点击照常放行。
+1. 用 Visual Studio 2022 打开 `MouseFix/MouseFix.sln`。
+2. 选 `Release`，编 `x64` 或 `ARM64`。MouseFix 只有 64 位，不再提供 x86 版本；也可以跑不带参数的 `build_release.bat`，一次编出两个架构。
+3. 把 `add_to_startup.ps1` 放到 exe 同目录，运行一次：
+   `powershell -ExecutionPolicy Bypass -File .\add_to_startup.ps1 -Path .\MouseFix-x64.exe`
+   想取消时运行 `.\add_to_startup.ps1 -Remove`；默认用 Startup 文件夹，也可以用 `-Method Registry` 写当前用户的 Run 项。
 
-## 它不做什么
+设置存在 `HKCU\Software\MouseFix`。
 
-- **不修硬件。** 微动彻底坏了——按下去没反应，或者一直连击——只能换微动。MouseFix 处理的是「还能用，但抖得烦人」的情况。
-- **不改鼠标参数。** 不碰 DPI、加速度、按键映射，也不改指针速度。
-- **不拦截模拟点击。** 其他软件生成的鼠标事件直接放行。
+</details>
 
-## 界面
+也可以用 legacy 版本：[Releases](https://github.com/matreshka15/MouseFix/releases/tag/v1.0.4) 里的 v1.0.4（[x64](https://github.com/matreshka15/MouseFix/releases/download/v1.0.4/MouseFix-x64.exe)、[x86](https://github.com/matreshka15/MouseFix/releases/download/v1.0.4/MouseFix-x86.exe)），独立 exe，下载下来双击就能跑。
 
-托盘菜单里有总开关、六个按键各自的开关和阈值、预设、拦截计数。
+## 从预设开始
 
-![托盘菜单](assets/menu-zh.jpg)
+| 预设 | 按键阈值 | 滚轮阈值 |
+| :--- | ---: | ---: |
+| 默认 | 50 毫秒 | 30 毫秒 |
+| 办公 | 60 毫秒 | 35 毫秒 |
+| 严格 | 40 毫秒 | 20 毫秒 |
 
-三档预设覆盖大部分情况；单个按键也能自己调，范围 1–200ms。
+不同鼠标的抖动特性存在差异。左键、右键、中键、两个侧键及滚轮，共六个输入通道，均可独立设置阈值，调节范围为 1–200 毫秒。
 
-![预设](assets/presets-zh.jpg)
+拖拽/长按保护（Smart Drag）从 1.0.9 起支持按按键开关，默认只开左键。如果手势软件在松开按键时启动程序，请关闭该按键的拖拽/长按保护；延迟发出的松开可能让新窗口无法拿到前台。
 
-## 预设
+前台是管理员权限窗口时，MouseFix 会直接放行拖拽/长按松开。Windows 不允许普通权限进程往更高权限窗口补发输入，硬压住松开会让窗口以为按键一直按着。点击和滚轮过滤仍然工作。
 
-| 预设 | 按键阈值 | 滚轮阈值 | 适合 |
-| :--- | :---: | :---: | :--- |
-| 默认 | 50ms | 30ms | 日常使用 |
-| 办公 | 60ms | 35ms | 抖动比较严重 |
-| 严格 | 40ms | 20ms | 需要快速连点，比如游戏 |
+<img src="assets/presets.jpg" alt="MouseFix 阈值预设" width="100%">
 
-阈值是两次信号之间允许的最小间隔。调大，过滤更狠，真实的快速连点也可能被吃掉；调小，响应更快，漏掉的抖动会多一些。拿不准就先用默认，再给单个按键微调。
+上手不需要理解参数：从三组预设里选一个，窗口关掉就生效。数值调大，过滤更彻底，快速连点可能被一并拦截；调小则更跟手，但会漏过少量抖动。不满意再在预设基础上微调一两个档位即可。
 
-## 1.0.9 修了什么
+## 常见问题
 
-- **触摸板点击不再被吞。** 触摸板在 up 之前可能先发第二个 down，旧状态机把它当成抖动，切到 BLOCKED 之后把真正的 up 丢了。现在重复 down 只吞那一个信号，按键保持按下，真实 up 正常放行。
-- **Smart Drag 改成按按键单独开关**，默认只开左键。右键可以只保留防抖、把 Smart Drag 关掉，issue #4 里 MouseInc 手势启动程序拿不到焦点的问题就是这么解决的。
-- 旧的全局 Smart Drag 设置按按键迁移（旧版开 → 只开左键，旧版关 → 全关），先写新值再删旧值。
-- 重复 down 不再重复计入拦截计数；Reset 统计不再把待发的 up 一起清掉。
-- 释放定时器不再被每个鼠标事件重置；版本号收口到一个头文件。
+**怎么退出 MouseFix？** 右键托盘图标，选「退出」。进程会在一秒内结束，即使商店许可证查询一直不返回也不会卡住。
 
-## 源码和构建
+**试用到期后会怎样？** 过滤会暂停，托盘菜单和提示会写明这一点。在 Microsoft Store 购买完整版后，重启 MouseFix 即可恢复过滤。
 
-这里的代码始终跟最新版本同步，当前是 **1.0.9**，不存在比商店慢一版的情况。停掉的只是打包：不再放安装包，也不再发新的 Release。签名、更新、退款这些事在商店那边，仓库再做一遍只会多出一个版本真相。
+**某个按键还是不对，或者想先停掉过滤。** 打开托盘菜单点「全部停用」即可停止过滤，也可以在同一菜单里按按键关掉拖拽/长按保护。两者都会被记住。
 
-想自己编译，用 Visual Studio 2022 打开 `MouseFix/MouseFix.sln`，选 Release，x64、x86、ARM64 都能出；`build_release.bat` 一次编三个。自己编的 exe 没有签名，SmartScreen 可能提示「未知发布者」。设置存在 `HKCU\Software\MouseFix`；要开机自启，把 `add_to_startup.ps1` 和 exe 放同一目录运行。
+**双击问题又回来了。** 安全软件可能拦住了低级鼠标钩子。先确认 MouseFix 是否被隔离或静默拦截，放行后重新启动；MouseFix 不会和它抢钩子。
 
-## 不弹窗催你买
+**前台是管理员窗口。** 普通权限进程无法往更高权限窗口注入输入，所以 MouseFix 在这种窗口上直接放行拖拽/长按松开。点击和滚轮过滤仍然工作。
 
-没有购买弹窗，没有倒计时，也没有「立即激活」的窗口。试用到期之后过滤悄悄停下，提示一次，然后这件事就结束了。
+**日志在哪？** Release 版本完全没有日志代码。Debug 版本通过调试器输出，用 DebugView 或 Visual Studio 查看。
 
-## 觉得好用的话
+**怎么更新和卸载？** 商店版从商店更新：设置 > 应用 > 已安装的应用 > MouseFix > 卸载。便携版换掉 exe 就是更新；卸载时删掉 exe，删除 `HKCU\Software\MouseFix`，再运行一次 `add_to_startup.ps1 -Remove`。
 
-买一杯咖啡就好。最省事的方式是在商店里买一份——同一份程序，签名和自动更新都齐，也是下一只用来试错的老鼠标的钱从哪来的。程序本身不依赖这个，不买也什么都不影响。
+## 支持 MouseFix
+
+要是它帮你把手上这只多用几年，可以在商店买一份支持我 ❤️。不买也完全没关系，源码一直公开，想自己编一份随时都行。
+
+## 支持语言
+
+界面提供 English 与简体中文，跟随 Windows 显示语言。其他显示语言（包括繁体中文）一律回退到 English。
 
 ## 隐私
 
-不联网、不写日志、不上传数据。钩子只读取按键类型、光标位置和滚轮方向，用来判断抖动；不记录你点了什么，也不记录键盘输入。细节见[隐私政策](https://matreshka15.github.io/MouseFix/)。
+MouseFix 不收集遥测，也不保存鼠标事件。设置与累计拦截次数保存在本机；本次运行的统计只存在内存里，退出 MouseFix 即清零。托盘菜单可打开统计窗口，同时显示本次运行被拦截的事件与累计拦截；「重置本次统计」只清本次，保留累计。从 1.0.15 起，累计拦截次数也包含拖拽/长按保护，因此升级后可能比之前增长得更快。
 
-## 系统要求
+MouseFix 只在启动时读一次 Windows 商店许可证，运行期间不再复查。在商店购买后，需要重启 MouseFix 才会恢复过滤。这个系统接口可能联网，但不会带走鼠标数据。只有你主动打开商店或邮件链接时，程序才会启动对应应用。关于窗口的「前往购买」按钮只在试用中或试用过期时出现。
 
-Windows 10 1809 或更高版本，64 位（x64 或 ARM64）。
+Release 版本不包含日志代码。
 
-## 许可证与出处
+## 许可
 
-MIT License。原始项目由 [marvinlehmann](https://github.com/marvinlehmann) 编写，当前版本由 [matreshka15](https://github.com/matreshka15) 维护。
+MIT License。原作者是 [marvinlehmann](https://github.com/marvinlehmann)，现在由 Hank Li（[matreshka15](https://github.com/matreshka15)）维护。
 
-问题、误报和兼容性反馈请提到 [Issues](https://github.com/matreshka15/MouseFix/issues)，或发邮件到 matreshka999@icloud.com。提问题时带上鼠标型号、Windows 版本和当时的阈值，这三样齐了才复现得出来。
+遇到问题，发邮件到 [matreshka999@icloud.com](mailto:matreshka999@icloud.com)。关于窗口的「邮件反馈」按钮会打开邮件写信页，收件人就是这个地址。附上鼠标型号、Windows 版本和当时用的阈值，方便复现。
+
+也可以在 [GitHub 仓库](https://github.com/matreshka15/MouseFix) 里看源码，旧版本仍保留在 [Releases](https://github.com/matreshka15/MouseFix/releases)。

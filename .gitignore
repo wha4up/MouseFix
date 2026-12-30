@@ -1,6 +1,8 @@
 # Build outputs
 bin/
+artifacts/
 *.obj
+*.exe.manifest
 *.pdb
 *.ilk
 *.exe
@@ -36,4 +38,5 @@ __pycache__/
 *.tmp
 *.temp
 *.log
+MouseFix/tests/test_output.txt
 *.cache

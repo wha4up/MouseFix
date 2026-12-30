@@ -1,6 +1,8 @@
 #include "store_license.h"
 
-#include <thread>
+#include <windows.h>
+#include <objbase.h>
+#include <appmodel.h>
 #include <winrt/base.h>
 #include <winrt/Windows.Foundation.h>
 #include <winrt/Windows.Services.Store.h>
@@ -8,6 +10,23 @@
 using namespace winrt;
 using namespace winrt::Windows::Foundation;
 using namespace winrt::Windows::Services::Store;
+
+/* StoreContext::GetDefault can access-violate outside a packaged process, and
+   C++ exceptions cannot catch that. Source-only runs must stay on the UNKNOWN
+   fail-open path instead of entering the Store projection at all. */
+/* The MTA must live until the process exits: after the one startup query
+   thread has returned, WinRT still needs COM, and tearing the MTA down would
+   access-violate (0xC0000005) a later Store call. Holding one usage cookie for
+   the process lifetime keeps it alive. Never decrement it: process exit
+   reclaims it. */
+static CO_MTA_USAGE_COOKIE s_mta_cookie = nullptr;
+
+bool store_license_has_package_identity()
+{
+    UINT32 length = 0;
+    LONG result = GetCurrentPackageFullName(&length, NULL);
+    return result == ERROR_INSUFFICIENT_BUFFER || result == ERROR_SUCCESS;
+}
 
 static StoreLicenseState query_impl(int *days_out)
 {
@@ -43,8 +62,13 @@ void store_license_query(StoreLicenseInfo *out)
 	out->state = STORE_LICENSE_UNKNOWN;
 	out->days_remaining = 0;
 
+	if (!store_license_has_package_identity())
+		return;
+
 	try
 	{
+		if (!s_mta_cookie)
+			CoIncrementMTAUsage(&s_mta_cookie);
 		init_apartment(apartment_type::multi_threaded);
 		out->state = query_impl(&out->days_remaining);
 	}
@@ -52,39 +76,5 @@ void store_license_query(StoreLicenseInfo *out)
 	{
 		out->state = STORE_LICENSE_UNKNOWN;
 		out->days_remaining = 0;
-	}
-}
-
-bool store_license_request_rate_and_review(void)
-{
-	try
-	{
-		init_apartment(apartment_type::multi_threaded);
-		StoreContext context = StoreContext::GetDefault();
-
-		/* RequestRateAndReviewAppAsync lives on IStoreContext4 (Store contract
-		   4.0, Windows 10 2004). On an older OS this call throws, so we catch
-		   it and the caller falls back to the review URL. Starting it here also
-		   proves the context is usable before we detach. */
-		auto operation = context.RequestRateAndReviewAppAsync();
-
-		/* The dialog stays up until the user answers; block a worker thread so
-		   our UI thread never freezes. */
-		std::thread([operation]() {
-			try
-			{
-				init_apartment(apartment_type::multi_threaded);
-				operation.get();
-			}
-			catch (...)
-			{
-			}
-		}).detach();
-
-		return true;
-	}
-	catch (...)
-	{
-		return false;
 	}
 }

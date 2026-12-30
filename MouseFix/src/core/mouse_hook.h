@@ -5,6 +5,17 @@
 #include <stdint.h>
 #include "time_manager.h"
 
+/* THREAD INVARIANT: the thread that installs this hook (the UI thread) must
+   never block. A low-level hook is synchronous: the system waits for this
+   thread to dispatch the callback. A long Shell/COM wait here freezes global
+   mouse input and, past LowLevelHooksTimeout, makes Windows silently remove
+   the hook. Tray and Shell calls belong to shell_worker. */
+
+/* Marks input MouseFix injected itself. The driver's synthetic input and
+   MouseFix's replay both arrive as LLMHF_INJECTED, so the tests need a tag
+   to tell a replay from the harness driving the state machine. */
+#define MOUSEFIX_INJECT_MAGIC ((ULONG_PTR)0x4D465849)
+
 // Mouse button types
 typedef enum
 {
@@ -40,7 +51,6 @@ typedef struct
 	MouseHookCallback callback;
 	void *user_data;
 	const TimeManager *time_manager;
-	bool installed;
 } MouseHookManager;
 
 // Initialize mouse hook manager
